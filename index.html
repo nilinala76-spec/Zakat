@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Zakat</title>
+
+<style>
+body{
+font-family:Arial, sans-serif;
+background:#f2f2f2;
+margin:0;
+display:flex;
+justify-content:center;
+}
+
+.container{
+width:95%;
+max-width:430px;
+margin:20px auto;
+}
+
+.card{
+background:white;
+border-radius:20px;
+overflow:hidden;
+box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+
+.header{
+background:#0f6a63;
+color:white;
+text-align:center;
+padding:25px;
+}
+
+.tabs{
+display:flex;
+background:#eee;
+border-radius:12px;
+margin:15px;
+overflow:hidden;
+}
+
+.tab{
+flex:1;
+padding:12px;
+text-align:center;
+cursor:pointer;
+}
+
+.active{
+background:#0f6a63;
+color:white;
+}
+
+.content{
+padding:20px;
+}
+
+input{
+width:100%;
+padding:14px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:15px;
+}
+
+.btn{
+width:100%;
+padding:15px;
+margin-top:15px;
+border:none;
+border-radius:12px;
+background:#0f6a63;
+color:white;
+font-size:16px;
+cursor:pointer;
+}
+
+.loading{
+text-align:center;
+padding:30px;
+}
+
+.spinner{
+border:5px solid #eee;
+border-top:5px solid #0f6a63;
+border-radius:50%;
+width:45px;
+height:45px;
+animation:spin 1s linear infinite;
+margin:auto;
+}
+
+@keyframes spin{
+100%{transform:rotate(360deg);}
+}
+
+.hidden{display:none;}
+
+.result{
+background:#f7f7f7;
+padding:15px;
+border-radius:12px;
+margin-top:15px;
+}
+
+.history{
+background:#fafafa;
+padding:10px;
+border-radius:10px;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<div class="header">
+<h2>Kalkulator Zakat</h2>
+<p>Hitung kewajiban zakat Anda dengan mudah</p>
+</div>
+
+<!-- TAB -->
+<div class="tabs">
+<div class="tab active">Zakat Mal</div>
+<div class="tab">Zakat Fitrah</div>
+<div class="tab">Zakat Profesi</div>
+</div>
+
+<div class="content" id="formPage">
+
+<p><b>Nisab:</b> Setara 85 gram emas<br>
+<b>Kadar Zakat:</b> 2.5% dari total harta</p>
+
+<input type="number" id="emas" placeholder="Emas (gram)">
+<input type="number" id="perak" placeholder="Perak (gram)">
+<input type="text" id="uang" placeholder="Uang & Tabungan (Rp)" oninput="rupiah(this)">
+<input type="text" id="investasi" placeholder="Investasi (Rp)" oninput="rupiah(this)">
+<input type="text" id="piutang" placeholder="Piutang (Rp)" oninput="rupiah(this)">
+<input type="text" id="hutang" placeholder="Hutang (Rp)" oninput="rupiah(this)">
+
+<button class="btn" onclick="hitung()">Hitung Zakat Mal</button>
+
+</div>
+
+<!-- LOADING -->
+<div class="loading hidden" id="loading">
+<div class="spinner"></div>
+<p>Menghitung zakat...</p>
+</div>
+
+<!-- HASIL -->
+<div class="content hidden" id="hasil">
+
+<div class="result" id="output"></div>
+
+<h4>Riwayat Perhitungan</h4>
+<div id="riwayat"></div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+// FORMAT RUPIAH
+function rupiah(el){
+let angka = el.value.replace(/[^0-9]/g,'');
+el.value = angka ?
+"Rp "+Number(angka).toLocaleString("id-ID") : "";
+}
+
+function ambilAngka(val){
+return Number(val.replace(/[^0-9]/g,'')) || 0;
+}
+
+// HITUNG ZAKAT
+function hitung(){
+
+formPage.classList.add("hidden");
+loading.classList.remove("hidden");
+
+setTimeout(()=>{
+
+loading.classList.add("hidden");
+hasil.classList.remove("hidden");
+
+let emas = Number(document.getElementById("emas").value)||0;
+let perak = Number(document.getElementById("perak").value)||0;
+let uang = ambilAngka(uangInput.value);
+let investasi = ambilAngka(investasiInput.value);
+let piutang = ambilAngka(piutangInput.value);
+let hutang = ambilAngka(hutangInput.value);
+
+// asumsi harga emas 1gr = 1jt
+let hargaEmas = 1000000;
+
+let total =
+(emas*hargaEmas)+
+(perak*15000)+
+uang+
+investasi+
+piutang-
+hutang;
+
+let zakat = total*0.025;
+
+output.innerHTML=`
+<b>Total Harta:</b><br>
+Rp ${total.toLocaleString("id-ID")}<br><br>
+<b>Zakat yang harus dibayar:</b><br>
+<h3>Rp ${Math.round(zakat).toLocaleString("id-ID")}</h3>
+`;
+
+simpanRiwayat(total,zakat);
+tampilRiwayat();
+
+},2000);
+}
+
+// SIMPAN LOCAL STORAGE
+function simpanRiwayat(total,zakat){
+
+let data = JSON.parse(localStorage.getItem("riwayatZakat")) || [];
+
+data.unshift({
+total,
+zakat,
+tanggal:new Date().toLocaleString()
+});
+
+localStorage.setItem("riwayatZakat",JSON.stringify(data));
+}
+
+// TAMPILKAN RIWAYAT
+function tampilRiwayat(){
+
+let data = JSON.parse(localStorage.getItem("riwayatZakat")) || [];
+
+riwayat.innerHTML="";
+
+data.forEach(d=>{
+riwayat.innerHTML+=`
+<div class="history">
+Total: Rp ${d.total.toLocaleString("id-ID")}<br>
+Zakat: Rp ${Math.round(d.zakat).toLocaleString("id-ID")}<br>
+<small>${d.tanggal}</small>
+</div>`;
+});
+}
+
+const uangInput=document.getElementById("uang");
+const investasiInput=document.getElementById("investasi");
+const piutangInput=document.getElementById("piutang");
+const hutangInput=document.getElementById("hutang");
+
+tampilRiwayat();
+
+</script>
+
+</body>
+</html>
